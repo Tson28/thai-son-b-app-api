@@ -3,10 +3,15 @@ from __future__ import annotations
 from datetime import datetime
 from enum import Enum
 
+from typing import TYPE_CHECKING
+
 from sqlalchemy import Boolean, DateTime, ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
+
+if TYPE_CHECKING:
+    from app.models.project import Project
 
 
 class WorkspaceRole(str, Enum):
@@ -28,6 +33,7 @@ class Workspace(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
     members: Mapped[list["WorkspaceMember"]] = relationship(back_populates="workspace", cascade="all, delete-orphan")
+    projects: Mapped[list["Project"]] = relationship(back_populates="workspace", cascade="all, delete-orphan")
 
 
 class WorkspaceMember(Base):
