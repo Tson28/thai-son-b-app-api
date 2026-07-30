@@ -7,7 +7,11 @@ AsyncSessionLocal = async_sessionmaker(bind=engine, expire_on_commit=False, clas
 
 
 async def init_db() -> None:
-    from app.models.user import Base
+    from app.models.base import Base
+    from app.models.project import Project
+    from app.models.task import Task
+    from app.models.user import User
+    from app.models.workspace import Workspace, WorkspaceMember
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
