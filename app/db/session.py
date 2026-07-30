@@ -7,7 +7,7 @@ AsyncSessionLocal = async_sessionmaker(bind=engine, expire_on_commit=False, clas
 
 
 async def init_db() -> None:
-    from app.models.user import Base
+    from app.models.base import Base
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
