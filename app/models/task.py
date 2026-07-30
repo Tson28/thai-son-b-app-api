@@ -3,10 +3,23 @@ from __future__ import annotations
 from datetime import date, datetime
 from enum import Enum
 
-from sqlalchemy import Date, DateTime, ForeignKey, String
+from sqlalchemy import Date, DateTime, ForeignKey, String, Table
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
+
+
+task_labels = Table(
+    "task_labels",
+    Base.metadata,
+    mapped_column("task_id", ForeignKey("tasks.id"), primary_key=True),
+    mapped_column("label_id", ForeignKey("labels.id"), primary_key=True),
+)
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.label import Label
 
 
 class TaskStatus(str, Enum):
@@ -36,3 +49,4 @@ class Task(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
     project: Mapped["Project"] = relationship(back_populates="tasks")
+    labels: Mapped[list["Label"]] = relationship(secondary=task_labels, back_populates="tasks")

@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from app.models.base import Base
 
 if TYPE_CHECKING:
+    from app.models.label import Label
     from app.models.task import Task
 
 
@@ -26,3 +27,4 @@ class Project(Base):
 
     workspace: Mapped["Workspace"] = relationship(back_populates="projects")
     tasks: Mapped[list["Task"]] = relationship(back_populates="project", cascade="all, delete-orphan")
+    labels: Mapped[list["Label"]] = relationship(back_populates="project", cascade="all, delete-orphan")
