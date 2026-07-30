@@ -19,6 +19,7 @@ task_labels = Table(
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from app.models.comment import Comment
     from app.models.label import Label
 
 
@@ -50,3 +51,4 @@ class Task(Base):
 
     project: Mapped["Project"] = relationship(back_populates="tasks")
     labels: Mapped[list["Label"]] = relationship(secondary=task_labels, back_populates="tasks")
+    comments: Mapped[list["Comment"]] = relationship(back_populates="task", cascade="all, delete-orphan")
