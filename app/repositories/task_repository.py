@@ -1,6 +1,6 @@
 from typing import Optional
 
-from sqlalchemy import select
+from sqlalchemy import Select, asc, desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -52,6 +52,46 @@ class TaskRepository:
         await self.session.commit()
         await self.session.refresh(task)
         return task
+
+    async def list_by_project(self, *, project_id: int, status: str | None = None, priority: str | None = None, assignee_id: int | None = None, search: str | None = None, sort: str | None = None, page: int = 1, limit: int = 10) -> tuple[list[Task], int]:
+        query = select(Task).where(Task.project_id == project_id)
+
+        if status:
+            query = query.where(Task.status == status)
+        if priority:
+            query = query.where(Task.priority == priority)
+        if assignee_id is not None:
+            query = query.where(Task.assignee_id == assignee_id)
+        if search:
+            search_value = f"%{search.lower()}%"
+            query = query.where(Task.title.ilike(search_value) | Task.description.ilike(search_value))
+
+        if sort == "created_at_desc":
+            query = query.order_by(desc(Task.created_at))
+        elif sort == "created_at_asc":
+            query = query.order_by(asc(Task.created_at))
+        elif sort == "priority_desc":
+            query = query.order_by(desc(Task.priority))
+        else:
+            query = query.order_by(desc(Task.created_at))
+
+        total_query = select(Task.id).where(Task.project_id == project_id)
+        if status:
+            total_query = total_query.where(Task.status == status)
+        if priority:
+            total_query = total_query.where(Task.priority == priority)
+        if assignee_id is not None:
+            total_query = total_query.where(Task.assignee_id == assignee_id)
+        if search:
+            search_value = f"%{search.lower()}%"
+            total_query = total_query.where(Task.title.ilike(search_value) | Task.description.ilike(search_value))
+
+        total_result = await self.session.execute(total_query)
+        total_items = len(total_result.scalars().all())
+
+        paged_query = query.offset((page - 1) * limit).limit(limit)
+        result = await self.session.execute(paged_query)
+        return list(result.scalars().all()), total_items
 
     async def delete(self, task: Task) -> None:
         await self.session.delete(task)
