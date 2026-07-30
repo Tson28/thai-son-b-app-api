@@ -2,6 +2,7 @@ from datetime import date
 
 from fastapi import HTTPException, status
 
+from app.core.redis_client import RedisCache
 from app.models.project import Project
 from app.models.task import Task, TaskPriority, TaskStatus
 from app.repositories.project_repository import ProjectRepository
@@ -43,7 +44,7 @@ class TaskService:
         if priority not in valid_priorities:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid priority")
 
-        return await self.task_repository.create(
+        task = await self.task_repository.create(
             project_id=project_id,
             title=payload.title,
             description=payload.description,
@@ -52,6 +53,8 @@ class TaskService:
             assignee_id=payload.assignee_id,
             due_date=payload.due_date.isoformat() if payload.due_date else None,
         )
+        await self._invalidate_project_task_cache(project_id)
+        return task
 
     async def get_task(self, task_id: int, user_id: int) -> Task:
         task = await self.task_repository.get_by_id(task_id)
@@ -78,7 +81,7 @@ class TaskService:
         if priority is not None and priority not in valid_priorities:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid priority")
 
-        return await self.task_repository.update(
+        updated_task = await self.task_repository.update(
             task,
             title=payload.title,
             description=payload.description,
@@ -87,6 +90,8 @@ class TaskService:
             assignee_id=payload.assignee_id,
             due_date=payload.due_date.isoformat() if payload.due_date else None,
         )
+        await self._invalidate_project_task_cache(task.project_id)
+        return updated_task
 
     async def delete_task(self, task_id: int, user_id: int) -> None:
         task = await self.task_repository.get_by_id(task_id)
@@ -95,6 +100,7 @@ class TaskService:
         if not await self._can_access(task.project.workspace, user_id):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only workspace members can delete tasks")
         await self.task_repository.delete(task)
+        await self._invalidate_project_task_cache(task.project_id)
 
     async def list_tasks(self, project_id: int, user_id: int, *, status: str | None = None, priority: str | None = None, assignee_id: int | None = None, search: str | None = None, sort: str | None = None, page: int = 1, limit: int = 10) -> TaskListResult:
         project = await self.project_repository.get_by_id(project_id)
@@ -119,6 +125,11 @@ class TaskService:
         priority_value = priority.upper() if priority else None
         sort_value = sort.lower() if sort else None
 
+        cache_key = self._build_cache_key(project_id, status_value, priority_value, assignee_id, search, sort_value, page, limit)
+        cached_payload = await RedisCache.get(cache_key)
+        if cached_payload is not None:
+            return TaskListResult(items=cached_payload["items"], total_items=cached_payload["total_items"], page=page, limit=limit)
+
         items, total_items = await self.task_repository.list_by_project(
             project_id=project_id,
             status=status_value,
@@ -129,7 +140,15 @@ class TaskService:
             page=page,
             limit=limit,
         )
+        payload = {"items": items, "total_items": total_items}
+        await RedisCache.set(cache_key, payload, ttl_seconds=300)
         return TaskListResult(items=items, total_items=total_items, page=page, limit=limit)
+
+    async def _invalidate_project_task_cache(self, project_id: int) -> None:
+        await RedisCache.delete_pattern(f"task-list:{project_id}:*")
+
+    def _build_cache_key(self, project_id: int, status: str | None, priority: str | None, assignee_id: int | None, search: str | None, sort: str | None, page: int, limit: int) -> str:
+        return f"task-list:{project_id}:{status or 'all'}:{priority or 'all'}:{assignee_id if assignee_id is not None else 'all'}:{search or 'all'}:{sort or 'default'}:{page}:{limit}"
 
     async def _can_access(self, workspace, user_id: int) -> bool:
         if workspace.owner_id == user_id:
