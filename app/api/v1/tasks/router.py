@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
@@ -135,10 +135,12 @@ async def get_task(
 async def update_task(
     task_id: int,
     payload: TaskUpdateRequest,
+    background_tasks: BackgroundTasks,
     current_user=Depends(get_current_user),
     task_service: TaskService = Depends(get_task_service),
 ):
     task = await task_service.update_task(task_id, current_user.id, payload)
+    await task_service.queue_assignment_notification(task, current_user.id, background_tasks)
     return TaskResponse(
         id=task.id,
         project_id=task.project_id,

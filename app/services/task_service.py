@@ -11,6 +11,7 @@ from app.repositories.task_repository import TaskRepository
 from app.repositories.user_repository import UserRepository
 from app.repositories.workspace_repository import WorkspaceRepository
 from app.schemas.task import TaskCreateRequest, TaskUpdateRequest
+from app.services.email_service import EmailService
 
 
 class TaskListResult:
@@ -27,6 +28,7 @@ class TaskService:
         self.project_repository = project_repository
         self.workspace_repository = workspace_repository
         self.user_repository = user_repository
+        self.email_service = EmailService()
 
     async def create_task(self, project_id: int, user_id: int, payload: TaskCreateRequest) -> Task:
         project = await self.project_repository.get_by_id(project_id)
@@ -93,6 +95,19 @@ class TaskService:
         )
         await self._invalidate_project_task_cache(task.project_id)
         return updated_task
+
+    async def queue_assignment_notification(self, task: Task, user_id: int, background_tasks: Any) -> None:
+        if task.assignee_id is None:
+            return
+        assignee = await self.user_repository.get_by_id(task.assignee_id)
+        if assignee is None:
+            return
+        self.email_service.schedule_task_assignment_email(
+            background_tasks,
+            assignee.email,
+            task.title,
+            getattr(task.project, "name", None),
+        )
 
     async def delete_task(self, task_id: int, user_id: int) -> None:
         task = await self.task_repository.get_by_id(task_id)
