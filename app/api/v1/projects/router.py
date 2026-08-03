@@ -9,7 +9,7 @@ from app.schemas.project import ProjectCreateRequest, ProjectResponse, ProjectUp
 from app.services.auth_service import AuthService
 from app.services.project_service import ProjectService
 
-router = APIRouter()
+router = APIRouter(tags=["Projects"])
 
 
 def get_project_service(session: AsyncSession = Depends(get_db)) -> ProjectService:

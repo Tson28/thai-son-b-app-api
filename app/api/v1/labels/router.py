@@ -11,7 +11,7 @@ from app.schemas.label import LabelCreateRequest, LabelResponse, LabelUpdateRequ
 from app.services.auth_service import AuthService
 from app.services.label_service import LabelService
 
-router = APIRouter()
+router = APIRouter(tags=["Labels"])
 
 
 def get_label_service(session: AsyncSession = Depends(get_db)) -> LabelService:

@@ -44,3 +44,19 @@ Project này đã tích hợp cơ chế RBAC cho Workspace, Project, Task, Label
 
 File triển khai chính:
 - [app/services/rbac_service.py](app/services/rbac_service.py)
+
+## Prompt 12 - Swagger & ReDoc
+
+Project này đã cấu hình API documentation bằng Swagger UI và ReDoc.
+
+### Đường dẫn
+- Swagger UI: /docs
+- ReDoc: /redoc
+- OpenAPI JSON: /openapi.json
+
+### Tính năng
+- Swagger UI và ReDoc đều hoạt động
+- Bearer Authentication hiển thị trong docs
+- Tags nhóm API theo module
+- Metadata OpenAPI đầy đủ
+- API version 1.0.0

@@ -11,7 +11,7 @@ from app.schemas.comment import CommentCreateRequest, CommentResponse
 from app.services.auth_service import AuthService
 from app.services.comment_service import CommentService
 
-router = APIRouter()
+router = APIRouter(tags=["Comments"])
 
 
 def get_comment_service(session: AsyncSession = Depends(get_db)) -> CommentService:

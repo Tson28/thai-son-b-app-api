@@ -11,7 +11,7 @@ from app.schemas.task import TaskCreateRequest, TaskResponse, TaskUpdateRequest
 from app.services.auth_service import AuthService
 from app.services.task_service import TaskService
 
-router = APIRouter()
+router = APIRouter(tags=["Tasks"])
 
 
 def get_task_service(session: AsyncSession = Depends(get_db)) -> TaskService:

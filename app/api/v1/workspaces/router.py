@@ -13,7 +13,7 @@ from app.schemas.workspace import (
 from app.services.auth_service import AuthService
 from app.services.workspace_service import WorkspaceService
 
-router = APIRouter()
+router = APIRouter(tags=["Workspaces"])
 
 
 def get_workspace_service(session: AsyncSession = Depends(get_db)) -> WorkspaceService:
