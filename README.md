@@ -1,6 +1,6 @@
 # thai-son-b-app-api
 
-## Prompt 10 - Background Task
+## task 10 - Background Task
 
 Project này đã tích hợp background task để gửi email khi task được assign.
 
