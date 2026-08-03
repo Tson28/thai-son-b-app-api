@@ -1,9 +1,14 @@
+import logging
+
 from fastapi import FastAPI
-from fastapi.openapi.utils import get_openapi
 
 from app.api.v1 import api_router
+from app.core.logging_config import setup_logging
 from app.db.session import init_db
 from app.docs import custom_openapi
+
+setup_logging()
+logging.getLogger("app").info("Application starting")
 
 app = FastAPI(
     title="App API",
