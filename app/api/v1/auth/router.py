@@ -13,7 +13,7 @@ from app.schemas.auth import (
 )
 from app.services.auth_service import AuthService
 
-router = APIRouter()
+router = APIRouter(tags=["Auth"])
 
 
 def get_auth_service(session: AsyncSession = Depends(get_db)) -> AuthService:
