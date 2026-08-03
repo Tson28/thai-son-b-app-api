@@ -26,3 +26,21 @@ SMTP_USE_TLS=true
 ```
 
 Nếu chưa cấu hình SMTP, hệ thống sẽ log nội dung email thay vì làm request lỗi.
+
+## Prompt 11 - RBAC
+
+Project này đã tích hợp cơ chế RBAC cho Workspace, Project, Task, Label và Comment.
+
+### Vai trò hỗ trợ
+- OWNER
+- ADMIN
+- EDITOR
+- VIEWER
+
+### Kiến trúc
+- Dependency Injection: lấy current user và RBAC service từ router
+- Permission Decorator: kiểm soát quyền qua decorator
+- Resource Ownership: owner và member có quyền khác nhau
+
+File triển khai chính:
+- [app/services/rbac_service.py](app/services/rbac_service.py)

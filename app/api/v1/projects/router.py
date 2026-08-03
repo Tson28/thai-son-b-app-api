@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
@@ -20,6 +20,7 @@ def get_project_service(session: AsyncSession = Depends(get_db)) -> ProjectServi
 
 
 async def get_current_user(
+    request: Request,
     authorization: str | None = Header(default=None, alias="Authorization"),
     session: AsyncSession = Depends(get_db),
 ):
@@ -36,6 +37,7 @@ async def get_current_user(
     user = await UserRepository(session).get_by_id(user_id)
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    request.state.current_user_id = user.id
     return user
 
 
